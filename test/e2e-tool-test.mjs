@@ -194,6 +194,36 @@ const filtered = await tc.execute({ query: 'read' }, exec)
 check('catalog: query filters', filtered.tools.length < cat.tools.length)
 console.log('  catalog entries:', cat.tools.map((t) => t.name).join(', '))
 
+// DSH 0.3 exposes a step snapshot and a scoped getAll(), not schemas().
+const oldSchemas = ctx.tools.schemas
+delete ctx.tools.schemas
+const scopedAgent = { id: "catalog-session" }
+const native = { name: "pwsh", description: "Run PowerShell", parameters: { properties: { command: {} } } }
+let scopeSeen
+let scopedCalls = 0
+ctx.tools.getAll = (scope) => {
+  scopeSeen = scope
+  scopedCalls++
+  return [native, registered.get("read_range")]
+}
+try {
+  const scoped = await tc.execute({ query: "pwsh", detail: "full" }, { agent: scopedAgent })
+  check("catalog 0.3: uses the current agent scope", scopeSeen === scopedAgent)
+  check("catalog 0.3: scoped native tool, description and parameters are usable",
+    scoped.tools.length === 1 && scoped.tools[0].description === "Run PowerShell [params: command]")
+  const step = await tc.execute({}, {
+    agent: scopedAgent, toolStep: { declarations: [registered.get("read_range")] },
+  })
+  check("catalog 0.3: only lists the current step declarations",
+    step.tools.map((t) => t.name).join(",") === "read_range" && scopedCalls === 1)
+  const empty = await tc.execute({}, { agent: scopedAgent, toolStep: { declarations: [] } })
+  check("catalog 0.3: an empty declaration set does not widen visibility",
+    empty.tools.length === 0 && scopedCalls === 1)
+} finally {
+  ctx.tools.schemas = oldSchemas
+  delete ctx.tools.getAll
+}
+
 /* ---- prompt guidance ---- */
 console.log('\n=== prompt guidance (Raw 收敛) ===')
 const sec = sections.get('token-diet:reading')

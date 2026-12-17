@@ -489,12 +489,20 @@ export function apply(ctx, config = {}) {
               return [{ type: 'text', text: text || '(no matching tool)' }]
             },
           },
-          execute(args = {}) {
+          execute(args = {}, exec) {
             const query = String(args.query || '').toLowerCase()
             const detail = args.detail === 'full'
             const seen = new Set()
             const tools = []
-            for (const schema of ctx.tools.schemas()) {
+            // Use the tools offered in this model step, when the host exposes
+            // that snapshot. Otherwise query the current agent on 0.3, or use
+            // the schema listing kept by 0.2 hosts.
+            const registry = ctx.tools
+            const declarations = exec?.toolStep?.declarations
+              ?? (typeof registry.getAll === 'function'
+                ? registry.getAll(exec?.agent)
+                : registry.schemas(exec?.agent))
+            for (const schema of declarations) {
               if (seen.has(schema.name)) continue
               seen.add(schema.name)
               const desc = stripCtx(schema.description)
