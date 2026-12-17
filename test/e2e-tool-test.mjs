@@ -89,6 +89,12 @@ const check = (label, cond, extra = '') => {
   } else console.log(`  ok   ${label}`)
 }
 
+console.log('\n=== fresh-session baseline tool declarations ===')
+for (const name of ['read_range', 'tool_catalog', 'fetch_recall']) {
+  const tool = registered.get(name)
+  check(`${name} will not be explicitly deferred at session start`, !!tool && tool.deferLoading !== true)
+}
+
 console.log('\n=== end-to-end tool invocations ===')
 
 // 1. read_range lines
@@ -101,8 +107,8 @@ const rendered = rr.output.render({}, r1)
 check('lines: output.render produces a text block', Array.isArray(rendered) && rendered[0].type === 'text')
 
 // 2. read_range symbol
-const sym = await rr.execute({ path: 'index.js', mode: 'symbol', symbol: 'deferLoading', context: 2 }, exec)
-check('symbol: finds deferLoading', sym.text.includes('deferLoading'))
+const sym = await rr.execute({ path: 'index.js', mode: 'symbol', symbol: 'readRangeSchema', context: 2 }, exec)
+check('symbol: finds readRangeSchema', sym.text.includes('readRangeSchema'))
 check('symbol: reports match count', sym.text.includes('match(es)'))
 
 // 3. read_range outline
@@ -236,7 +242,7 @@ let w = 0
 let s = 0
 for (const rel of files) {
   const text = fs.readFileSync(path.join(root, rel), 'utf8')
-  const needle = rel.endsWith('index.js') ? 'deferLoading' : 'console.log'
+  const needle = rel.endsWith('index.js') ? 'readRangeSchema' : 'console.log'
   const res = await rr.execute({ path: rel, mode: 'symbol', symbol: needle, context: 3 }, exec)
   const whole = est(text)
   const saved = est(res.text)

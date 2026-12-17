@@ -63,7 +63,7 @@ function bigBody(chars) {
   )
 }
 
-apply(makeCtx(), {})
+apply(makeCtx(), { durableArchive: false })
 check('fetch_recall registered', tools.has('fetch_recall'))
 check('read_range registered', tools.has('read_range'))
 check('post-execute listener installed', listeners.has('tools/post-execute'))
@@ -133,6 +133,34 @@ console.log('\n=== shell output keeps its TAIL (the reason this mode exists) ===
   const decision = await post({ name: 'pwsh', agent }, {}, async () => ({ content: [{ type: 'text', text: shellOut }] }))
   const tailPart = decision.content[0].text.split('--- tail')[1] || ''
   check('tail ends on a complete line', tailPart.trimEnd().endsWith('2 file(s) copied'), JSON.stringify(tailPart.slice(-60)))
+}
+
+console.log('\n=== host base accept decision (issue #2) ===')
+{
+  const exec = { name: 'bash', agent }
+  const original = Array.from({ length: 400 }, (_, i) => `line ${i} ${'x'.repeat(40)}`).join('\n')
+  const raw = { content: [{ type: 'text', text: original }] }
+  const accept = { kind: 'accept' }
+  const decision = await post(exec, raw, async () => accept)
+  const text = decision.content?.[0]?.text ?? ''
+  check('raw shell result is slimmed when accept has no content',
+    decision.kind === 'accept' && text.length > 0 && text.length < original.length / 2)
+  check('raw result still keeps head and tail', text.includes('line 0 ') && text.includes('line 399 '))
+  const locator = /locator="([^"]+)"/.exec(text)?.[1]
+  if (locator) {
+    const recalled = await tools.get('fetch_recall').execute({ locator, start: 0, end: original.length }, { agent })
+    check('raw result archive round-trips exactly', recalled.text.slice(recalled.text.indexOf('\n') + 1) === original)
+  } else {
+    check('raw result emits a recall locator', false)
+  }
+  check('original tool result is not mutated', raw.content[0].text === original)
+  for (const content of [[], [{ type: 'text', text: 'already replaced' }]]) {
+    const replacement = { kind: 'accept', content }
+    check('downstream content wins over oversized raw result',
+      await post(exec, raw, async () => replacement) === replacement)
+  }
+  check('unrelated tool with oversized raw result is untouched',
+    await post({ name: 'read', agent }, raw, async () => accept) === accept)
 }
 
 console.log('\n=== edge cases ===')

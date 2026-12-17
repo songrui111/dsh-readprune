@@ -19,12 +19,12 @@ to keep the expensive content out in the first place:
 Nothing is rewritten by a model, and nothing is lost: every pruned body is
 archived and readable again by offset.
 
-## Three deferred-loaded tools
+## Three tools available in a fresh session
 
 | Tool | What it does |
 |---|---|
 | `read_range` | Reads **only the lines asked for**: a line window, every mention of a symbol with context, or a structural outline. Hard-capped output. |
-| `tool_catalog` | One-line inventory of the tools this session can call, so a deferred toolset stays discoverable. |
+| `tool_catalog` | One-line inventory from the host's tool registry. It may not include every native tool. |
 | `fetch_recall` | Reads any slice of a pruned result by absolute character offset. |
 
 ## Two result-shaping passes
@@ -123,9 +123,9 @@ are untouched), and the durable archive.
 ## Honest limits
 
 - **It cannot shrink other plugins' tool schemas.** There is no service or event
-  to mark another plugin's `ToolSchema` as `deferLoading`; only this plugin's
-  own tools are deferred. On a heavily loaded profile the fixed per-turn schema
-  cost remains.
+  here to compact another plugin’s tool schema. Readprune’s own tools are not
+  deferred, so their schemas also add to the fixed overhead. The session figures
+  above model the savings from file reads, not that overhead.
 - **`symbol` mode is textual, not semantic.** It matches substrings, so `save`
   also hits `savesSelection`. Use `mode: outline` when the identifier is unknown.
 - **`read` is untouched.** The upstream file tools keep working, so a model can

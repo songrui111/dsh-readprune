@@ -43,10 +43,10 @@ console.log('=== correctness ===')
   check('lines window returns exactly the asked range', win.body.split('\n').length === 10)
   check('lines window header cites total', win.header.includes(`of ${total} lines`), win.header)
 
-  const sym = runReadRange({ path: 'x', mode: 'symbol', symbol: 'deferLoading', context: 2, maxLines: 400 }, text)
-  check('symbol mode finds hits', sym.body.includes('deferLoading'), sym.header)
+  const sym = runReadRange({ path: 'x', mode: 'symbol', symbol: 'readRangeSchema', context: 2, maxLines: 400 }, text)
+  check('symbol mode finds hits', sym.body.includes('readRangeSchema'), sym.header)
   check('symbol mode merges overlapping windows (no duplicate regions)',
-    (sym.body.match(/deferLoading/g) || []).length >= 2)
+    (sym.body.match(/readRangeSchema/g) || []).length >= 2)
 
   const capped = runReadRange({ path: 'x', mode: 'symbol', symbol: 'const', maxLines: 5 }, text)
   const cappedLines = capped.body ? capped.body.split('\n').filter((l) => l.includes('|')).length : 0
@@ -85,7 +85,7 @@ let aggSymbol = 0
 for (const [name, text] of Object.entries(corpus)) {
   const whole = est(text)
   const win = est(runReadRange({ path: name, mode: 'lines', start: 1, end: 40 }, text).body)
-  const symTarget = name.includes('index.js') ? 'deferLoading' : 'console.log'
+  const symTarget = name.includes('index.js') ? 'readRangeSchema' : 'console.log'
   const symRes = runReadRange({ path: name, mode: 'symbol', symbol: symTarget, context: 3 }, text)
   const sym = est(symRes.body || '')
   aggWhole += whole

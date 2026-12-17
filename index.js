@@ -445,6 +445,8 @@ export function apply(ctx, config = {}) {
   ctx.effect(() => {
     const disposers = []
 
+    // These tools must be available in the initial tool set of a fresh session.
+    // An explicitly deferred baseline tool may not activate without a later addition.
     disposers.push(
       ctx.tools.register({
         name: 'read_range',
@@ -453,7 +455,6 @@ export function apply(ctx, config = {}) {
           'mode=lines reads a window, mode=symbol finds every mention of a term with context, ' +
           'mode=outline lists only structural lines. Output is capped by maxLines.',
         parameters: readRangeSchema,
-        deferLoading: true,
         output: {
           schema: { type: 'object', properties: { text: { type: 'string' } }, required: ['text'] },
           render: (_args, value) => [{ type: 'text', text: String(value && value.text ? value.text : '') }],
@@ -480,7 +481,6 @@ export function apply(ctx, config = {}) {
             'Use it when unsure whether a capability exists (installed plugins add tools). ' +
             'Filter with `query`; keep calls small.',
           parameters: toolCatalogSchema,
-          deferLoading: true,
           output: {
             schema: catalogOutputSchema,
             render: (_args, value) => {
@@ -530,7 +530,6 @@ export function apply(ctx, config = {}) {
           },
           required: ['locator'],
         },
-        deferLoading: true,
         output: {
           schema: { type: 'object', properties: { text: { type: 'string' } }, required: ['text'] },
           render: (_args, value) => [{ type: 'text', text: String(value && value.text ? value.text : '') }],
@@ -581,7 +580,9 @@ export function apply(ctx, config = {}) {
           const decision = await next()
           try {
             if (!servedTools.has(exec.name)) return decision
-            const content = decision && decision.content
+            // Keep a downstream replacement when present; the host's base
+            // accept decision has no content, so read the raw result otherwise.
+            const content = decision?.content ?? result?.content
             if (!Array.isArray(content)) return decision
 
             const textParts = content.filter((b) => b && b.type === 'text')
