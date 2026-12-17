@@ -1,6 +1,6 @@
 {
   "name": "dsh-readprune",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Saves tokens in DeepSeek Harness sessions: read any file by line range or symbol mention instead of whole, and bound oversized tool results while keeping a recovery path. Pruning happens at the source, not after content reaches the context.",
   "type": "module",
   "license": "MIT",
